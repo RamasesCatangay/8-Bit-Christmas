@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>8-Bit Christmas</title>
+<meta name="claude:search" content="An 8-bit pixel art Christmas scene with a flickering tree, falling snow and a chiptune Jingle Bells. Tap to play or pause the music.">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#0b1440}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{width:100%;height:100%;object-fit:cover;object-position:center;image-rendering:pixelated}
+button{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font:12px 'Press Start 2P',monospace;color:#fff;background:#c4202f;border:4px solid #fff;padding:14px 18px;cursor:pointer;white-space:nowrap;box-shadow:0 6px 0 #6d0f19}
+button:focus-visible{outline:4px solid #ffd93b}
+</style>
+</head>
+<body>
+<canvas id="c" width="120" height="200" aria-label="Pixel art Christmas tree in the snow"></canvas>
+<button id="b">Play music</button>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),b=document.getElementById('b');
+const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x|0,y|0,w,h)};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fit(){
+  c.height=200;
+  c.width=Math.max(120,Math.round(200*innerWidth/innerHeight));
+}
+addEventListener('resize',fit);
+fit();
+const flakes=Array.from({length:90},()=>({x:Math.random()*500,y:Math.random()*200,s:.15+Math.random()*.35}));
+const tiers=[[52,26,18],[70,30,27],[90,36,36]];
+const colors=['#ff3b4e','#ffd93b','#3bd5ff','#ff7bf0','#ffffff'];
+const lights=[];
+tiers.forEach(([top,h,half])=>{
+  for(let y=8;y<h-1;y+=7){
+    const w=Math.floor(half*y/h)-3;
+    for(let x=-w;x<=w;x+=8)lights.push({x,y:top+y+((x&8)?2:0),c:colors[lights.length%5],on:true});
+  }
+});
+function house(x,y,col){
+  R(x,y,26,20,col);
+  for(let i=0;i<10;i++)R(x-2+i*1.5,y-i,30-i*3,1,'#fff');
+  R(x+4,y+5,7,7,'#ffd93b');R(x+7,y+5,1,7,col);
+  R(x+16,y+9,6,11,'#4a2a16');
+}
+function gift(x,y,w,h,a,r){
+  R(x,y,w,h,a);R(x+w/2-1,y,2,h,r);R(x,y+2,w,2,r);
+  R(x+w/2-3,y-2,2,2,r);R(x+w/2+1,y-2,2,2,r);
+}
+function draw(){
+  const W=c.width,m=W>>1;
+  R(0,0,W,200,'#0b1440');R(0,90,W,40,'#152463');R(0,130,W,70,'#223783');
+  for(let i=0;i<60;i++)R((i*47)%W,(i*29)%100,1,1,i%4?'#8fa3e8':'#fff');
+  R(12,18,14,14,'#fff3b0');R(17,15,12,12,'#0b1440');
+  for(let x=0;x<W;x++)R(x,148+Math.sin(x/19)*7,1,60,'#9fb6ee');
+  house(m-58,140,'#a8323e');house(m+34,138,'#2f7a55');
+  for(let x=0;x<W;x++)R(x,164+Math.sin(x/31+2)*3,1,40,'#eef4ff');
+  R(m-5,124,10,44,'#6b3d1e');
+  tiers.slice().reverse().forEach(([top,h,half])=>{
+    for(let y=0;y<h;y+=2){
+      const w=Math.floor(half*y/h)+2;
+      R(m-w,top+y,w*2,2,'#17813f');
+      R(m,top+y,w,2,'#0f6331');
+    }
+    for(let x=-half;x<half;x+=8)R(m+x,top+h-1,5,3,'#eef4ff');
+  });
+  lights.forEach(l=>{
+    if(l.on){g.globalAlpha=.3;R(m+l.x-2,l.y-1,6,4,l.c);R(m+l.x-1,l.y-2,4,6,l.c);g.globalAlpha=1}
+    R(m+l.x,l.y,2,2,l.on?l.c:'#264d38');
+  });
+  const s=Math.floor(Date.now()/500)%2&&!still?'#fff7c2':'#ffd93b';
+  R(m-1,42,2,12,s);R(m-6,47,12,2,s);R(m-3,45,6,6,s);
+  gift(m-30,158,13,11,'#c4202f','#ffd93b');
+  gift(m-15,161,10,8,'#3b6fe0','#fff');
+  gift(m+12,157,15,12,'#7b3fb5','#3bd5ff');
+  flakes.forEach(f=>{
+    R(f.x%W,f.y,1,1,'#fff');
+    if(!still){f.y=(f.y+f.s)%200;f.x+=Math.sin(f.y/14)*.15}
+  });
+}
+setInterval(draw,60);
+setInterval(()=>lights.forEach(l=>{if(Math.random()<(still?0:.3))l.on=!l.on}),300);
+const N={C:262,D:294,E:330,F:349,G:392};
+const song='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' ');
+let ac,timer,playing=false;
+function tone(f,t,d,type,v){
+  const o=ac.createOscillator(),a=ac.createGain();
+  o.type=type;o.frequency.value=f;
+  a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+function play(){
+  let t=ac.currentTime+.05;
+  const beat=.26;
+  song.forEach(n=>{
+    const f=N[n[0]],d=parseFloat(n.slice(1))*beat;
+    tone(f*2,t,d*.95,'square',.08);
+    tone(f/2,t,d*.6,'triangle',.18);
+    t+=d;
+  });
+  timer=setTimeout(play,(t-ac.currentTime)*1000);
+}
+b.onclick=()=>{
+  playing=!playing;
+  b.textContent=playing?'Pause music':'Play music';
+  if(playing){ac=new(window.AudioContext||window.webkitAudioContext)();play()}
+  else{clearTimeout(timer);ac.close()}
+};
+</script>
+</body>
+</html>
